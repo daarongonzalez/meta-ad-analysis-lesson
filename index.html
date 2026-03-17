@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Meta Ads Analyzer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #1877F2;
+      --blue-dark: #0f5fd4;
+      --blue-dim: rgba(24,119,242,0.12);
+      --surface: #0b0e14;
+      --surface-2: #13181f;
+      --surface-3: #1a2130;
+      --border: rgba(255,255,255,0.07);
+      --text: #e8edf5;
+      --muted: #6b7a94;
+      --green: #23c97e;
+      --red: #ff4d6a;
+    }
+
+    body {
+      background: var(--surface);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 24px 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 720px;
+      margin-bottom: 56px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo-mark {
+      width: 40px; height: 40px;
+      background: var(--blue);
+      border-radius: 10px;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+    }
+    .logo-mark svg { width: 22px; height: 22px; }
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    header span {
+      font-size: 0.75rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 720px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px;
+    }
+
+    /* ── API Key input ── */
+    .field-label {
+      font-size: 0.7rem;
+      font-family: 'DM Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+    input[type="password"], input[type="text"] {
+      flex: 1;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: var(--blue); }
+
+    /* ── Drop zone ── */
+    .drop-zone {
+      border: 1.5px dashed var(--border);
+      border-radius: 16px;
+      padding: 48px 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+    .drop-zone.drag-over {
+      border-color: var(--blue);
+      background: var(--blue-dim);
+    }
+    .drop-zone.has-file {
+      border-color: var(--green);
+      background: rgba(35,201,126,0.05);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0;
+      opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .drop-icon {
+      width: 48px; height: 48px;
+      background: var(--surface-3);
+      border-radius: 12px;
+      display: grid; place-items: center;
+      margin: 0 auto 16px;
+    }
+    .drop-icon svg { width: 24px; height: 24px; color: var(--blue); }
+    .drop-zone h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .drop-zone p {
+      font-size: 0.8rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+    }
+    .file-name {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--green);
+      margin-top: 8px;
+    }
+
+    /* ── Divider ── */
+    .divider { margin: 32px 0; border: none; border-top: 1px solid var(--border); }
+
+    /* ── Button ── */
+    button.primary {
+      width: 100%;
+      padding: 16px;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button.primary:hover:not(:disabled) { background: var(--blue-dark); }
+    button.primary:active:not(:disabled) { transform: scale(0.99); }
+    button.primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Status ── */
+    #status {
+      margin-top: 24px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      display: none;
+      line-height: 1.6;
+    }
+    #status.loading {
+      display: block;
+      background: var(--blue-dim);
+      border: 1px solid rgba(24,119,242,0.25);
+      color: #7ab3f9;
+    }
+    #status.error {
+      display: block;
+      background: rgba(255,77,106,0.08);
+      border: 1px solid rgba(255,77,106,0.25);
+      color: #ff8099;
+    }
+    #status.success {
+      display: block;
+      background: rgba(35,201,126,0.08);
+      border: 1px solid rgba(35,201,126,0.25);
+      color: var(--green);
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border: 2px solid rgba(122,179,249,0.3);
+      border-top-color: #7ab3f9;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Report output ── */
+    #report-container {
+      width: 100%;
+      max-width: 720px;
+      margin-top: 32px;
+    }
+    #report-container h2 {
+      font-size: 0.7rem;
+      font-family: 'DM Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    iframe#report-frame {
+      width: 100%;
+      min-height: 600px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #fff;
+    }
+
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 10px 18px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.2s;
+    }
+    .download-btn:hover { border-color: var(--blue); color: #7ab3f9; }
+
+    /* ── How it works ── */
+    .explainer {
+      width: 100%;
+      max-width: 720px;
+      margin-top: 48px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .step {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .step-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+    .step h4 { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+    .step p { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+
+    @media (max-width: 600px) {
+      .explainer { grid-template-columns: 1fr; }
+      .card { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Meta Ads Analyzer</h1>
+      <span>Powered by Claude AI</span>
+    </div>
+  </header>
+
+  <div class="card">
+    <!-- API Key -->
+    <label class="field-label" for="api-key">Anthropic API Key</label>
+    <div class="input-row">
+      <input type="password" id="api-key" placeholder="sk-ant-..." autocomplete="off"/>
+    </div>
+
+    <!-- Drop Zone -->
+    <label class="field-label">Meta Ads CSV Export</label>
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept=".csv"/>
+      <div class="drop-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <h3>Drop your CSV here</h3>
+      <p>or click to browse — Meta Ads Manager export</p>
+      <div class="file-name" id="file-name"></div>
+    </div>
+
+    <hr class="divider"/>
+
+    <button class="primary" id="analyze-btn" disabled>Analyze Ads</button>
+
+    <div id="status"></div>
+  </div>
+
+  <!-- Report output -->
+  <div id="report-container" style="display:none;">
+    <h2>Generated Report</h2>
+    <iframe id="report-frame" sandbox="allow-scripts allow-same-origin"></iframe>
+    <br/>
+    <a class="download-btn" id="download-link" download="meta_ads_report.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Download HTML Report
+    </a>
+  </div>
+
+  <!-- How it works -->
+  <div class="explainer">
+    <div class="step">
+      <div class="step-num">01</div>
+      <h4>Upload CSV</h4>
+      <p>Export your campaign data from Meta Ads Manager and drop it here.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <h4>Claude Analyzes</h4>
+      <p>Your CSV is sent to Claude with the full analyzer skill — scoring, flagging, and benchmarking your ads.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <h4>Get Your Report</h4>
+      <p>A visual HTML report with charts, top/bottom performers, and actionable flags is generated instantly.</p>
+    </div>
+  </div>
+
+  <script>
+    // ── State ──
+    let selectedFile = null;
+
+    const dropZone   = document.getElementById('drop-zone');
+    const fileInput  = document.getElementById('file-input');
+    const fileNameEl = document.getElementById('file-name');
+    const apiKeyEl   = document.getElementById('api-key');
+    const analyzeBtn = document.getElementById('analyze-btn');
+    const statusEl   = document.getElementById('status');
+    const reportCont = document.getElementById('report-container');
+    const reportFrame= document.getElementById('report-frame');
+    const dlLink     = document.getElementById('download-link');
+
+    // ── File handling ──
+    fileInput.addEventListener('change', e => setFile(e.target.files[0]));
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      const f = e.dataTransfer.files[0];
+      if (f && f.name.endsWith('.csv')) setFile(f);
+      else showStatus('error', 'Please drop a .csv file.');
+    });
+
+    function setFile(f) {
+      if (!f) return;
+      selectedFile = f;
+      fileNameEl.textContent = f.name;
+      dropZone.classList.add('has-file');
+      checkReady();
+    }
+
+    apiKeyEl.addEventListener('input', checkReady);
+    function checkReady() {
+      analyzeBtn.disabled = !(selectedFile && apiKeyEl.value.trim().startsWith('sk-'));
+    }
+
+    // ── Status helpers ──
+    function showStatus(type, html) {
+      statusEl.className = type;
+      statusEl.innerHTML = html;
+      statusEl.style.display = 'block';
+    }
+    function hideStatus() { statusEl.style.display = 'none'; }
+
+    // ── Core: Read CSV → Call Claude ──
+    analyzeBtn.addEventListener('click', async () => {
+      const apiKey = apiKeyEl.value.trim();
+      if (!selectedFile || !apiKey) return;
+
+      analyzeBtn.disabled = true;
+      reportCont.style.display = 'none';
+      showStatus('loading', '<span class="spinner"></span> Reading CSV…');
+
+      try {
+        // 1. Read file as text
+        const csvText = await readFileAsText(selectedFile);
+
+        showStatus('loading', '<span class="spinner"></span> Sending to Claude — this takes ~20–40 seconds for large files…');
+
+        // 2. Call Claude API
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-calls': 'true'
+          },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 8000,
+            system: SYSTEM_PROMPT,
+            messages: [
+              {
+                role: 'user',
+                content: `Here is my Meta Ads Manager CSV export. Please analyze it and produce the full HTML report as specified.\n\n\`\`\`csv\n${csvText}\n\`\`\``
+              }
+            ]
+          })
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.error?.message || `API error ${response.status}`);
+        }
+
+        const data = await response.json();
+        const rawText = data.content.map(b => b.text || '').join('');
+
+        // 3. Extract HTML from response
+        const html = extractHTML(rawText);
+        if (!html) throw new Error('Claude did not return an HTML report. Try again or check your CSV format.');
+
+        // 4. Render in iframe + download link
+        const blob = new Blob([html], { type: 'text/html' });
+        const blobUrl = URL.createObjectURL(blob);
+        reportFrame.src = blobUrl;
+        dlLink.href = blobUrl;
+        reportCont.style.display = 'block';
+        reportFrame.onload = () => {
+          // Auto-resize iframe
+          try {
+            const h = reportFrame.contentDocument.body.scrollHeight;
+            reportFrame.style.height = Math.max(h + 40, 600) + 'px';
+          } catch(e) {}
+        };
+
+        showStatus('success', '✓ Report generated successfully. Scroll down to view it.');
+
+      } catch (err) {
+        showStatus('error', '✗ ' + err.message);
+      } finally {
+        analyzeBtn.disabled = false;
+        checkReady();
+      }
+    });
+
+    // ── Helpers ──
+    function readFileAsText(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = e => res(e.target.result);
+        r.onerror = () => rej(new Error('Could not read file'));
+        r.readAsText(file);
+      });
+    }
+
+    function extractHTML(text) {
+      // Try fenced code block first
+      const fenced = text.match(/```html\s*([\s\S]*?)```/i);
+      if (fenced) return fenced[1].trim();
+      // Try raw <!DOCTYPE or <html tag
+      const raw = text.match(/(<!DOCTYPE[\s\S]*|<html[\s\S]*<\/html>)/i);
+      if (raw) return raw[1].trim();
+      // If the whole response looks like HTML
+      if (text.trim().startsWith('<')) return text.trim();
+      return null;
+    }
+
+    // ── Skill System Prompt ──
+    // This is the "skill" — the instructions Claude uses to analyze the CSV.
+    // In a production app, this would live server-side (Netlify Function).
+    const SYSTEM_PROMPT = `You are a Meta Ads performance analyst. When given a CSV export from Meta Ads Manager, you analyze the data and produce a single self-contained HTML report.
+
+## Your Analysis Process
+
+### 1. Parse the CSV
+Read all rows. Handle:
+- Missing columns gracefully (skip metrics that aren't present)
+- Dollar signs, percent symbols — strip before treating as numbers
+- Empty cells for metrics that don't apply to the campaign objective
+
+### 2. Compute Derived Metrics
+- CTR = Clicks / Impressions * 100 (if not present)
+- CPM = Spend / Impressions * 1000 (if not present)  
+- Engagement Rate = Engagement / Impressions * 100 (where available)
+- Conv Rate = Conversions / Link Clicks * 100 (where available)
+
+### 3. Score and Flag Ads (Objective-Aware)
+
+For **Conversions** campaigns: weight ROAS 40%, CPA 35%, CTR 25%
+For **Lead Generation**: weight CPA/Cost-per-Lead 50%, CTR 30%, Conv Rate 20%
+For **Brand Awareness / Traffic**: weight CPM 40%, CTR 35%, Video View Rate 25%
+
+Normalize each metric 0–100 within its objective group, compute weighted score.
+
+Flag thresholds:
+- 🟢 Top Performer: top 25% of group + at least one metric beats industry benchmark
+- 🔴 Underperformer: bottom 25% OR a key metric is >50% worse than benchmark
+- 🟡 Caution: near thresholds or high spend with low return
+
+Industry benchmarks to use:
+- CTR: 0.9% (good), 1.5%+ (excellent)
+- CPM: $7–12 (good range)
+- CPA: varies by objective — flag if >2× median CPA in dataset
+- ROAS: 2.0 (break-even), 3.5+ (strong)
+
+Always include a human-readable reason for each flag.
+
+### 4. Aggregate by Campaign
+
+Sum: Spend, Impressions, Clicks, Conversions
+Average: ROAS, CTR, CPA, CPM
+
+### 5. Generate the HTML Report
+
+Produce a **complete, self-contained HTML file** with:
+
+1. **Header** — title, date generated, Meta-blue branding (#1877F2)
+2. **Executive Summary cards** — total spend, impressions, ads analyzed, top performers count
+3. **Campaign Summary table** — color-coded rows by performance
+4. **Charts** using Chart.js (load from CDN: https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js)
+   - Bar chart: Spend by campaign
+   - Bar chart: CTR by campaign  
+   - Bar chart: ROAS by campaign (where available)
+4. **Top Performers section** — green cards with flag reasons
+5. **Underperformers section** — red cards with flag reasons
+6. **Full ad-level data table** — sortable columns, inline badges
+
+Design requirements:
+- Professional, clean design — white background, Meta-blue accents
+- Inline all CSS (no external stylesheets except Chart.js CDN)
+- Responsive — readable at 1200px and 768px
+- Print-friendly
+
+## Output Format
+
+Return ONLY the complete HTML document, starting with <!DOCTYPE html>. No explanation before or after. No markdown fences. Just the raw HTML.`;
+  </script>
+</body>
+</html>
